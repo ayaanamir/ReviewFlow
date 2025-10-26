@@ -50,6 +50,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get all appointments endpoint
+  app.get('/api/appointments', isAuthenticated, async (req, res) => {
+    try {
+      const appointmentsList = await storage.getAllAppointments();
+      res.json(appointmentsList);
+    } catch (error) {
+      console.error("Error fetching appointments:", error);
+      res.status(500).json({ message: "Failed to fetch appointments" });
+    }
+  });
+
+  // Create appointment endpoint
+  app.post('/api/appointments', isAuthenticated, async (req, res) => {
+    try {
+      const validatedData = insertAppointmentSchema.parse(req.body);
+      
+      // Get settings to calculate scheduled email date
+      const settings = await storage.getSettings();
+      const delayDays = settings?.delayDays || 3;
+      
+      // Calculate scheduledEmailDate
+      const appointmentDate = new Date(validatedData.appointmentDate);
+      const scheduledEmailDate = new Date(appointmentDate);
+      scheduledEmailDate.setDate(scheduledEmailDate.getDate() + delayDays);
+      
+      const appointment = await storage.createAppointment({
+        ...validatedData,
+        scheduledEmailDate,
+      });
+      
+      console.log(`Appointment created. Review request scheduled for ${scheduledEmailDate.toISOString()}`);
+      res.json({ success: true, appointmentId: appointment.id });
+    } catch (error) {
+      console.error("Error creating appointment:", error);
+      if (error instanceof Error) {
+        res.status(400).json({ message: error.message });
+      } else {
+        res.status(500).json({ message: "Failed to create appointment" });
+      }
+    }
+  });
+
   // Get all feedback endpoint
   app.get('/api/feedback', isAuthenticated, async (req, res) => {
     try {

@@ -18,6 +18,17 @@ A full-stack automated review collection system for businesses. The app receives
   - Personalized email templates with review links
 
 ## Recent Changes (October 26, 2025)
+- **Created in-app Appointments management system**
+  - Built Appointments page with table view of all customer appointments
+  - Added appointment creation form with full validation (customer info, service, date/time)
+  - Automatically calculates and schedules review request emails on creation
+  - Shows email status (Pending/Sent) for each appointment
+  - Replaced need for external Airtable webhook (both methods now supported)
+- **Implemented custom email template integration**
+  - Professional dark-themed Transformation Lab email design
+  - Added branding settings (business name, logo, contact info)
+  - Star rating links in emails for one-click review submission
+  - Responsive HTML email with plain text fallback
 - **Implemented full email automation system**
   - Integrated SendGrid using Replit connector for transactional emails
   - Created background scheduler that runs every 5 minutes
@@ -92,7 +103,8 @@ Located in `shared/schema.ts`:
 - `client/src/App.tsx` - App shell with routing
 - `client/src/pages/Landing.tsx` - Landing page
 - `client/src/pages/Dashboard.tsx` - Business dashboard with stats, charts, and feedback list
-- `client/src/pages/Settings.tsx` - Settings management and CSV export
+- `client/src/pages/Appointments.tsx` - Appointments management with creation form
+- `client/src/pages/Settings.tsx` - Settings management with branding and CSV export
 - `client/src/pages/PublicFeedback.tsx` - Public review submission form
 - `client/src/hooks/useAuth.ts` - Authentication hook
 
@@ -105,10 +117,12 @@ Located in `shared/schema.ts`:
 - `GET /api/auth/user` - Get authenticated user
 - `GET /api/dashboard/stats` - Dashboard statistics
 - `GET /api/dashboard/trend` - Rating trend data
+- `GET /api/appointments` - All appointments
+- `POST /api/appointments` - Create new appointment
 - `GET /api/feedback` - All feedback items
 - `GET /api/feedback/export` - CSV export
 - `GET /api/settings` - Get settings
-- `POST /api/settings` - Update settings
+- `POST /api/settings` - Update settings (including branding)
 
 #### Public
 - `POST /api/webhook/appointment` - Receive appointment from Airtable/CRM

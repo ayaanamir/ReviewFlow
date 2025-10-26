@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
+import Appointments from "@/pages/Appointments";
 import PublicFeedback from "@/pages/PublicFeedback";
 import Settings from "@/pages/Settings";
 
@@ -51,6 +52,11 @@ function Router() {
           <Route path="/">
             <AuthenticatedLayout>
               <Dashboard />
+            </AuthenticatedLayout>
+          </Route>
+          <Route path="/appointments">
+            <AuthenticatedLayout>
+              <Appointments />
             </AuthenticatedLayout>
           </Route>
           <Route path="/settings">
