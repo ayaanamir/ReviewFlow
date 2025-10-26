@@ -73,6 +73,9 @@ export const insertAppointmentSchema = createInsertSchema(appointments).omit({
   emailSent: true,
   emailSentAt: true,
   createdAt: true,
+}).extend({
+  appointmentDate: z.coerce.date(), // Accept string or Date, coerce to Date
+  scheduledEmailDate: z.coerce.date().optional(), // Allow optional scheduling override
 });
 
 export const insertFeedbackSchema = createInsertSchema(feedback).omit({
