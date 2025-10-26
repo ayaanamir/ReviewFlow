@@ -21,11 +21,6 @@ const menuItems = [
     icon: LayoutDashboard,
   },
   {
-    title: "Feedback",
-    url: "/feedback",
-    icon: MessageSquare,
-  },
-  {
     title: "Settings",
     url: "/settings",
     icon: Settings,

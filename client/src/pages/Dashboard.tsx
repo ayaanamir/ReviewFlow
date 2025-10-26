@@ -49,7 +49,7 @@ export default function Dashboard() {
     rating: item.rating,
     feedback: item.feedbackText || undefined,
     aiSummary: item.aiSummary || undefined,
-    date: item.submittedAt.toISOString(),
+    date: typeof item.submittedAt === 'string' ? item.submittedAt : new Date(item.submittedAt).toISOString(),
   }));
 
   return (
