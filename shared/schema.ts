@@ -63,6 +63,11 @@ export const settings = pgTable("settings", {
   emailTemplate: text("email_template").notNull(),
   googleReviewUrl: text("google_review_url").notNull(),
   yelpReviewUrl: text("yelp_review_url").notNull(),
+  businessName: text("business_name").notNull().default('Transformation Lab'),
+  logoUrl: text("logo_url"),
+  supportEmail: text("support_email"),
+  contactPhone: text("contact_phone"),
+  contactAddress: text("contact_address"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 

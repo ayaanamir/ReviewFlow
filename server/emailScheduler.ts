@@ -64,8 +64,9 @@ export class EmailScheduler {
           await sendReviewRequestEmail({
             toEmail: appointment.customerEmail,
             customerName: appointment.customerName,
+            service: appointment.service || 'service',
             appointmentId: appointment.id,
-            emailTemplate: settings.emailTemplate,
+            settings: settings,
           });
 
           // Log that email was sent

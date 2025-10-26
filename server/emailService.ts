@@ -1,4 +1,6 @@
 import sgMail from '@sendgrid/mail';
+import { generateReviewEmailHTML } from './emailTemplate';
+import type { Settings } from '../shared/schema';
 
 let connectionSettings: any;
 
@@ -45,12 +47,13 @@ export async function getUncachableSendGridClient() {
 export interface ReviewEmailParams {
   toEmail: string;
   customerName: string;
+  service: string;
   appointmentId: string;
-  emailTemplate: string;
+  settings: Settings;
 }
 
 export async function sendReviewRequestEmail(params: ReviewEmailParams) {
-  const { toEmail, customerName, appointmentId, emailTemplate } = params;
+  const { toEmail, customerName, service, appointmentId, settings } = params;
   
   try {
     const { client, fromEmail } = await getUncachableSendGridClient();
@@ -60,22 +63,37 @@ export async function sendReviewRequestEmail(params: ReviewEmailParams) {
       ? `https://${process.env.REPLIT_DEPLOYMENT}/review/${appointmentId}`
       : `http://localhost:5000/review/${appointmentId}`;
     
-    // Replace template variables
-    const personalizedMessage = emailTemplate
-      .replace(/{name}/g, customerName)
-      .replace(/{reviewLink}/g, reviewUrl);
+    // Generate HTML email using custom template
+    const htmlContent = generateReviewEmailHTML({
+      customerName,
+      service,
+      appointmentId,
+      reviewUrl,
+      businessName: settings.businessName || 'Transformation Lab',
+      logoUrl: settings.logoUrl || undefined,
+      supportEmail: settings.supportEmail || undefined,
+      contactPhone: settings.contactPhone || undefined,
+      contactAddress: settings.contactAddress || undefined,
+    });
     
-    // Create HTML version with clickable link
-    const htmlContent = personalizedMessage
-      .replace(/\n/g, '<br>')
-      .replace(reviewUrl, `<a href="${reviewUrl}">${reviewUrl}</a>`);
+    // Create plain text version
+    const textContent = `Hi ${customerName},
+
+Thanks for visiting ${settings.businessName || 'Transformation Lab'}! Your feedback helps us keep the ${service || 'experience'} elite.
+
+Please rate your experience by clicking the link below:
+${reviewUrl}
+
+${settings.supportEmail ? `If you have any questions, contact us at ${settings.supportEmail}` : ''}
+
+Thank you for helping us improve!`;
     
     const msg = {
       to: toEmail,
       from: fromEmail,
-      subject: 'We\'d love your feedback!',
-      text: personalizedMessage + `\n\nReview link: ${reviewUrl}`,
-      html: htmlContent + `<br><br><a href="${reviewUrl}" style="display:inline-block;padding:12px 24px;background-color:#10b981;color:white;text-decoration:none;border-radius:6px;font-weight:600;">Leave a Review</a>`,
+      subject: `Rate Your ${settings.businessName || 'Transformation Lab'} Experience`,
+      text: textContent,
+      html: htmlContent,
     };
     
     await client.send(msg);
