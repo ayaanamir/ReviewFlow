@@ -23,8 +23,15 @@ export function generateReviewEmailHTML(data: EmailTemplateData): string {
     contactAddress
   } = data;
 
-  // Generate star rating URLs that point to our review endpoint with pre-selected rating
-  const getStarUrl = (rating: number) => `${reviewUrl}?rating=${rating}`;
+  // Generate star rating URLs
+  // 1-4 stars: point to our review endpoint with pre-selected rating
+  // 5 stars: direct link to Google review page
+  const getStarUrl = (rating: number) => {
+    if (rating === 5) {
+      return 'https://www.google.com/search?sca_esv=be90978bdcedae59&rlz=1C1RXQR_enUS986US986&sxsrf=AE3TifNs5KfowZahRACIqGSk5xXK0qX5mQ:1761458047029&q=transformation+lab&si=AMgyJEtREmoPL4P1I5IDCfuA8gybfVI2d5Uj7QMwYCZHKDZ-EztaSIM6KMOyDZW5RDnAtTPUG2uziiIc_64zfCUfD4uCVOPNhnfXBva_cZxKLoCY0Em-8cAqfWIrAVoP5myA8ktPMRmqwT5EJ0Y1hchLFVuf-U6tTA%3D%3D&sa=X&ved=2ahUKEwjUg7jJlsGQAxUgrokEHT90EH8QrrQLegQIMxAA&biw=2560&bih=1305&dpr=1#lrd=0x8824dd9aeda30521:0x3ed4329de84d776f,3,,,,';
+    }
+    return `${reviewUrl}?rating=${rating}`;
+  };
 
   return `<!DOCTYPE html>
 <html lang="en">
