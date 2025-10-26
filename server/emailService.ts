@@ -59,9 +59,14 @@ export async function sendReviewRequestEmail(params: ReviewEmailParams) {
     const { client, fromEmail } = await getUncachableSendGridClient();
     
     // Generate the review link
-    const reviewUrl = process.env.REPLIT_DEPLOYMENT 
-      ? `https://${process.env.REPLIT_DEPLOYMENT}/review/${appointmentId}`
-      : `http://localhost:5000/review/${appointmentId}`;
+    // Use REPLIT_DOMAINS for dev, REPLIT_DEPLOYMENT for production
+    const baseUrl = process.env.REPLIT_DEPLOYMENT 
+      ? `https://${process.env.REPLIT_DEPLOYMENT}`
+      : process.env.REPLIT_DOMAINS
+      ? `https://${process.env.REPLIT_DOMAINS}`
+      : `http://localhost:5000`;
+    
+    const reviewUrl = `${baseUrl}/review/${appointmentId}`;
     
     // Generate HTML email using custom template
     const htmlContent = generateReviewEmailHTML({
