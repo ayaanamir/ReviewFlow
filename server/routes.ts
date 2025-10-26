@@ -107,10 +107,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create appointment endpoint
   app.post('/api/appointments', isAuthenticated, async (req, res) => {
     try {
+      console.log('Creating appointment - validating data...');
       const validatedData = insertAppointmentSchema.parse(req.body);
+      console.log('Validation passed. Data:', validatedData);
       
       // Get settings to calculate scheduled email date
+      console.log('Fetching settings...');
       const settings = await storage.getSettings();
+      console.log('Settings fetched:', settings);
       const delayDays = settings?.delayDays || 3;
       
       // Calculate scheduledEmailDate
