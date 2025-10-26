@@ -5,41 +5,58 @@ A full-stack automated review collection system for businesses. The app receives
 
 ## Current State
 **Status**: Fully Functional
-- Database schema implemented with PostgreSQL + Drizzle ORM
+- Database schema implemented with PostgreSQL + Drizzle ORM with appointment status tracking
 - Authentication using Replit Auth
 - All API endpoints functional
-- Frontend pages connected to backend
-- AI-powered feedback summarization integrated
-- Dashboard with real-time analytics
+- Frontend pages connected to backend with reactive updates
+- AI-powered feedback summarization and grouping integrated
+- Dashboard with real-time analytics and reactive cache invalidation
 - CSV export functionality
+- **Appointment status workflow** (pending → done → completed)
+  - Upcoming appointments view with filtering
+  - Mark as Done functionality triggers email scheduling
+  - Waiting for Feedback tracking page
 - **Email automation system active** with SendGrid integration
   - Background scheduler checks every 5 minutes for review requests to send
   - Automatic retry on failed sends
-  - Personalized email templates with review links
+  - Personalized email templates with one-click star rating links
+  - 5-star ratings auto-redirect to Google/Yelp for public reviews
 
 ## Recent Changes (October 26, 2025)
-- **Created in-app Appointments management system**
-  - Built Appointments page with table view of all customer appointments
-  - Added appointment creation form with full validation (customer info, service, date/time)
-  - Automatically calculates and schedules review request emails on creation
-  - Shows email status (Pending/Sent) for each appointment
-  - Replaced need for external Airtable webhook (both methods now supported)
-- **Implemented custom email template integration**
-  - Professional dark-themed Transformation Lab email design
-  - Added branding settings (business name, logo, contact info)
-  - Star rating links in emails for one-click review submission
-  - Responsive HTML email with plain text fallback
-- **Implemented full email automation system**
-  - Integrated SendGrid using Replit connector for transactional emails
-  - Created background scheduler that runs every 5 minutes
-  - Webhook automatically calculates and schedules review request emails
-  - Retry logic for failed email sends with error logging
-- Connected all frontend pages to backend APIs replacing mock data
-- Fixed apiRequest usage in PublicFeedback and Settings pages
-- Implemented AI feedback summarization using Replit AI Integrations (OpenAI)
-- Added CSV export endpoint for feedback data
-- Completed dashboard stats and rating trend visualizations
-- Extended database schema with service and scheduledEmailDate fields
+- **Implemented appointment status system**
+  - Added `status` field to appointments: "pending" | "done" | "completed"
+  - Status flow: pending → done (user marks) → completed (customer submits feedback)
+  - Updated Appointments page to show only upcoming appointments (filtered by date)
+  - Added "Mark as Done" button that triggers scheduled email sending based on delay settings
+- **Created Waiting for Feedback page**
+  - Displays appointments where emails have been sent but no customer response yet
+  - Helps track pending reviews and follow up timing
+  - Accessible via sidebar navigation with Clock icon
+- **Built Feedback Analysis page with AI grouping**
+  - Uses GPT-4o-mini to analyze and group feedback by common concerns
+  - Identifies severity levels (high/medium/low) for each concern category
+  - Provides actionable insights for business improvement
+  - Accessible via sidebar navigation with MessageSquare icon
+- **Enhanced review submission flow**
+  - Email star links include `?rating=X` parameter for instant routing
+  - 5-star ratings auto-submit and redirect to Google/Yelp review platforms
+  - 1-4 star ratings show feedback form with AI summarization
+  - Appointments marked as "completed" when feedback received
+  - Added loading state for 5-star auto-submit with proper settings wait
+- **Implemented reactive dashboard updates**
+  - TanStack Query cache invalidation on all mutations
+  - Real-time stats updates when appointments marked done or feedback submitted
+  - Dashboard, waiting list, and feedback pages all update automatically
+- **Updated navigation**
+  - Added Waiting for Feedback and Feedback tabs to sidebar
+  - Improved user flow with clear status indicators
+- **Previous enhancements**
+  - Created in-app Appointments management system
+  - Custom email template with Transformation Lab branding
+  - Full SendGrid email automation with background scheduler
+  - AI feedback summarization using Replit AI Integrations
+  - CSV export endpoint for feedback data
+  - Dashboard stats and rating trend visualizations
 
 ## User Preferences
 - **Design**: Linear/Notion-inspired clean professional dashboard aesthetic
@@ -72,6 +89,7 @@ Located in `shared/schema.ts`:
    - id (varchar, UUID)
    - customerName, customerEmail
    - appointmentDate, service, scheduledEmailDate
+   - status (varchar) - "pending" | "done" | "completed"
 
 4. **feedback** - Customer reviews and feedback
    - id (varchar, UUID)
@@ -103,9 +121,11 @@ Located in `shared/schema.ts`:
 - `client/src/App.tsx` - App shell with routing
 - `client/src/pages/Landing.tsx` - Landing page
 - `client/src/pages/Dashboard.tsx` - Business dashboard with stats, charts, and feedback list
-- `client/src/pages/Appointments.tsx` - Appointments management with creation form
+- `client/src/pages/Appointments.tsx` - Appointments management with creation form and Mark as Done
+- `client/src/pages/WaitingForFeedback.tsx` - Track appointments awaiting customer responses
+- `client/src/pages/FeedbackAnalysis.tsx` - AI-powered feedback grouping by common concerns
 - `client/src/pages/Settings.tsx` - Settings management with branding and CSV export
-- `client/src/pages/PublicFeedback.tsx` - Public review submission form
+- `client/src/pages/PublicFeedback.tsx` - Public review submission form with auto-redirect
 - `client/src/hooks/useAuth.ts` - Authentication hook
 
 #### Shared
@@ -117,9 +137,12 @@ Located in `shared/schema.ts`:
 - `GET /api/auth/user` - Get authenticated user
 - `GET /api/dashboard/stats` - Dashboard statistics
 - `GET /api/dashboard/trend` - Rating trend data
-- `GET /api/appointments` - All appointments
+- `GET /api/appointments` - Get upcoming appointments
 - `POST /api/appointments` - Create new appointment
+- `PATCH /api/appointments/:id/done` - Mark appointment as done (triggers email)
+- `GET /api/waiting-for-feedback` - Get appointments waiting for responses
 - `GET /api/feedback` - All feedback items
+- `GET /api/feedback/grouped` - AI-grouped feedback by common concerns
 - `GET /api/feedback/export` - CSV export
 - `GET /api/settings` - Get settings
 - `POST /api/settings` - Update settings (including branding)
