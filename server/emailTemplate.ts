@@ -45,7 +45,7 @@ export function generateReviewEmailHTML(data: EmailTemplateData): string {
   <div class="container">
     <div class="greeting">
       Hi ${customerName},<br/>
-      How would you rate your experience with ${businessName}?
+      How would you rate your experience with Transformation Lab?
     </div>
     
     <div>
