@@ -15,6 +15,11 @@ export default function Settings() {
   const [googleUrl, setGoogleUrl] = useState("");
   const [yelpUrl, setYelpUrl] = useState("");
   const [emailTemplate, setEmailTemplate] = useState("");
+  const [businessName, setBusinessName] = useState("Transformation Lab");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [supportEmail, setSupportEmail] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactAddress, setContactAddress] = useState("");
 
   // Fetch settings
   const { data: settings } = useQuery<Settings>({
@@ -28,6 +33,11 @@ export default function Settings() {
       setGoogleUrl(settings.googleReviewUrl);
       setYelpUrl(settings.yelpReviewUrl);
       setEmailTemplate(settings.emailTemplate);
+      setBusinessName(settings.businessName || "Transformation Lab");
+      setLogoUrl(settings.logoUrl || "");
+      setSupportEmail(settings.supportEmail || "");
+      setContactPhone(settings.contactPhone || "");
+      setContactAddress(settings.contactAddress || "");
     }
   }, [settings]);
 
@@ -60,6 +70,11 @@ export default function Settings() {
       emailTemplate,
       googleReviewUrl: googleUrl,
       yelpReviewUrl: yelpUrl,
+      businessName,
+      logoUrl: logoUrl || undefined,
+      supportEmail: supportEmail || undefined,
+      contactPhone: contactPhone || undefined,
+      contactAddress: contactAddress || undefined,
     });
   };
 
@@ -75,9 +90,80 @@ export default function Settings() {
       <form onSubmit={handleSave} className="space-y-6">
         <Card>
           <CardHeader>
+            <CardTitle>Business Branding</CardTitle>
+            <CardDescription>
+              Customize how your business appears in review request emails
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="space-y-2">
+              <Label htmlFor="businessName">Business Name</Label>
+              <Input
+                id="businessName"
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
+                placeholder="Transformation Lab"
+                data-testid="input-business-name"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="logoUrl">Logo URL</Label>
+              <Input
+                id="logoUrl"
+                type="url"
+                value={logoUrl}
+                onChange={(e) => setLogoUrl(e.target.value)}
+                placeholder="https://example.com/logo.png"
+                data-testid="input-logo-url"
+              />
+              <p className="text-xs text-muted-foreground">
+                Logo will appear in email header (recommended: 56x56px)
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="supportEmail">Support Email</Label>
+              <Input
+                id="supportEmail"
+                type="email"
+                value={supportEmail}
+                onChange={(e) => setSupportEmail(e.target.value)}
+                placeholder="support@transformationlab.com"
+                data-testid="input-support-email"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="contactPhone">Contact Phone</Label>
+              <Input
+                id="contactPhone"
+                type="tel"
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
+                placeholder="(586) 277-4029"
+                data-testid="input-contact-phone"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="contactAddress">Contact Address</Label>
+              <Input
+                id="contactAddress"
+                value={contactAddress}
+                onChange={(e) => setContactAddress(e.target.value)}
+                placeholder="7979 19 Mile Rd, Sterling Heights, MI 48314"
+                data-testid="input-contact-address"
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
             <CardTitle>Email Settings</CardTitle>
             <CardDescription>
-              Configure when and how review requests are sent
+              Configure when review requests are sent
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -157,6 +243,11 @@ export default function Settings() {
                 setGoogleUrl(settings.googleReviewUrl);
                 setYelpUrl(settings.yelpReviewUrl);
                 setEmailTemplate(settings.emailTemplate);
+                setBusinessName(settings.businessName || "Transformation Lab");
+                setLogoUrl(settings.logoUrl || "");
+                setSupportEmail(settings.supportEmail || "");
+                setContactPhone(settings.contactPhone || "");
+                setContactAddress(settings.contactAddress || "");
               }
             }}
           >
