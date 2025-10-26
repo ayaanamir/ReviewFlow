@@ -196,6 +196,8 @@ export default function Appointments() {
                           <Input
                             {...field}
                             type="date"
+                            min={new Date().toISOString().split('T')[0]}
+                            className="cursor-pointer"
                             data-testid="input-appointment-date"
                           />
                         </FormControl>
@@ -214,6 +216,7 @@ export default function Appointments() {
                           <Input
                             {...field}
                             type="time"
+                            className="cursor-pointer"
                             data-testid="input-appointment-time"
                           />
                         </FormControl>
