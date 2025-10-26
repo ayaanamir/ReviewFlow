@@ -103,6 +103,57 @@ export default function PublicFeedback() {
     );
   }
 
+  // If rating 1-4 was clicked from email, show simplified feedback form
+  if (initialRating > 0 && initialRating < 5) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <Card className="w-full max-w-2xl shadow-lg">
+          <CardHeader className="space-y-2 text-center">
+            <div className="flex justify-center mb-4">
+              <Star className="h-10 w-10 fill-primary text-primary" />
+            </div>
+            <CardTitle className="text-2xl">Thanks for your feedback</CardTitle>
+            <CardDescription>
+              We appreciate you taking the time to share your experience
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="text-center">
+                <p className="text-sm text-muted-foreground">
+                  You rated your experience {initialRating} star{initialRating !== 1 ? "s" : ""}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="feedback" className="text-sm font-medium">
+                  How can we improve?
+                </label>
+                <Textarea
+                  id="feedback"
+                  placeholder="Please share your thoughts so we can make things better..."
+                  value={feedback}
+                  onChange={(e) => setFeedback(e.target.value)}
+                  className="min-h-40 resize-none"
+                  data-testid="textarea-feedback"
+                />
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={submitMutation.isPending}
+                data-testid="button-submit-feedback"
+              >
+                {submitMutation.isPending ? "Submitting..." : "Submit Feedback"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-2xl shadow-lg">
