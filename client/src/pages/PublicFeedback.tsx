@@ -4,17 +4,51 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { StarRating } from "@/components/StarRating";
 import { Star, CheckCircle2 } from "lucide-react";
+import { useRoute } from "wouter";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import type { Settings } from "@shared/schema";
 
 export default function PublicFeedback() {
+  const [, params] = useRoute("/review/:id");
+  const appointmentId = params?.id;
+
   const [rating, setRating] = useState(0);
   const [feedback, setFeedback] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
+  // Fetch settings for redirect URLs
+  const { data: settings } = useQuery<Pick<Settings, "googleReviewUrl" | "yelpReviewUrl">>({
+    queryKey: ["/api/public/settings"],
+    retry: false,
+  });
+
+  const submitMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest(
+        "POST",
+        `/api/review/${appointmentId}`,
+        {
+          rating,
+          feedbackText: feedback || null,
+        }
+      );
+      return await response.json();
+    },
+    onSuccess: (data: any) => {
+      // If 5 stars, redirect to public review sites
+      if (data.rating === 5 && settings) {
+        // For now, redirect to Google (could be made configurable)
+        window.location.href = settings.googleReviewUrl;
+      } else {
+        setSubmitted(true);
+      }
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Feedback submitted:", { rating, feedback });
-    // TODO: Remove mock functionality - implement real API call
-    setSubmitted(true);
+    submitMutation.mutate();
   };
 
   if (submitted) {
@@ -87,10 +121,10 @@ export default function PublicFeedback() {
             <Button
               type="submit"
               className="w-full"
-              disabled={rating === 0}
+              disabled={rating === 0 || submitMutation.isPending}
               data-testid="button-submit-feedback"
             >
-              Submit Feedback
+              {submitMutation.isPending ? "Submitting..." : "Submit Feedback"}
             </Button>
           </form>
         </CardContent>

@@ -6,8 +6,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
-import Login from "@/pages/Login";
+import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
 import PublicFeedback from "@/pages/PublicFeedback";
 import Settings from "@/pages/Settings";
@@ -36,22 +37,29 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
 }
 
 function Router() {
+  const { isAuthenticated, isLoading } = useAuth();
+
   return (
     <Switch>
-      <Route path="/login" component={Login} />
       <Route path="/review/:id">
         <PublicFeedback />
       </Route>
-      <Route path="/">
-        <AuthenticatedLayout>
-          <Dashboard />
-        </AuthenticatedLayout>
-      </Route>
-      <Route path="/settings">
-        <AuthenticatedLayout>
-          <Settings />
-        </AuthenticatedLayout>
-      </Route>
+      {isLoading || !isAuthenticated ? (
+        <Route path="/" component={Landing} />
+      ) : (
+        <>
+          <Route path="/">
+            <AuthenticatedLayout>
+              <Dashboard />
+            </AuthenticatedLayout>
+          </Route>
+          <Route path="/settings">
+            <AuthenticatedLayout>
+              <Settings />
+            </AuthenticatedLayout>
+          </Route>
+        </>
+      )}
       <Route component={NotFound} />
     </Switch>
   );

@@ -4,64 +4,33 @@ import { FeedbackTable, FeedbackItem } from "@/components/FeedbackTable";
 import { FeedbackDetailDialog } from "@/components/FeedbackDetailDialog";
 import { RatingChart } from "@/components/RatingChart";
 import { Star, Send, MessageSquare, TrendingUp } from "lucide-react";
-
-// TODO: Remove mock data
-const mockFeedbackData: FeedbackItem[] = [
-  {
-    id: "1",
-    customerName: "Sarah Johnson",
-    customerEmail: "sarah.j@email.com",
-    rating: 5,
-    date: "2025-10-25",
-  },
-  {
-    id: "2",
-    customerName: "Michael Chen",
-    customerEmail: "m.chen@email.com",
-    rating: 4,
-    feedback: "Great service overall! The team was very professional. Wait time could be shorter.",
-    aiSummary: "Customer satisfied with service quality and professionalism. Suggests reducing wait times.",
-    date: "2025-10-24",
-  },
-  {
-    id: "3",
-    customerName: "Emily Rodriguez",
-    customerEmail: "emily.r@email.com",
-    rating: 3,
-    feedback: "Service was okay, but staff seemed rushed and didn't answer all my questions.",
-    aiSummary: "Customer felt staff was hurried. Improvement needed in customer communication and taking time to address concerns.",
-    date: "2025-10-23",
-  },
-  {
-    id: "4",
-    customerName: "David Kim",
-    customerEmail: "d.kim@email.com",
-    rating: 5,
-    date: "2025-10-22",
-  },
-  {
-    id: "5",
-    customerName: "Lisa Anderson",
-    customerEmail: "lisa.a@email.com",
-    rating: 2,
-    feedback: "Not satisfied. Long wait and the service didn't meet expectations.",
-    aiSummary: "Customer experienced long wait times and unmet expectations. Requires investigation into service quality standards.",
-    date: "2025-10-21",
-  },
-];
-
-const mockChartData = [
-  { date: "Oct 1", rating: 4.2 },
-  { date: "Oct 5", rating: 4.3 },
-  { date: "Oct 10", rating: 4.5 },
-  { date: "Oct 15", rating: 4.4 },
-  { date: "Oct 20", rating: 4.6 },
-  { date: "Oct 25", rating: 4.7 },
-];
+import { useQuery } from "@tanstack/react-query";
+import type { Feedback } from "@shared/schema";
 
 export default function Dashboard() {
   const [selectedFeedback, setSelectedFeedback] = useState<FeedbackItem | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+
+  // Fetch dashboard stats
+  const { data: stats } = useQuery<{
+    totalRequests: number;
+    fiveStarCount: number;
+    feedbackCount: number;
+    averageRating: number;
+  }>({
+    queryKey: ["/api/dashboard/stats"],
+  });
+
+  // Fetch rating trend
+  const { data: trendData } = useQuery<Array<{ date: string; rating: number }>>({
+    queryKey: ["/api/dashboard/trend"],
+    select: (data) => data || [],
+  });
+
+  // Fetch all feedback
+  const { data: feedbackList } = useQuery<Feedback[]>({
+    queryKey: ["/api/feedback"],
+  });
 
   const handleViewDetails = (item: FeedbackItem) => {
     setSelectedFeedback(item);
@@ -69,15 +38,19 @@ export default function Dashboard() {
   };
 
   const handleExport = () => {
-    console.log("Exporting CSV...");
-    // TODO: Remove mock functionality - implement real CSV export
+    window.location.href = "/api/feedback/export";
   };
 
-  // TODO: Remove mock calculations
-  const totalRequests = 248;
-  const fiveStarCount = 156;
-  const feedbackCount = 42;
-  const averageRating = 4.7;
+  // Transform feedback data for table
+  const feedbackData: FeedbackItem[] = (feedbackList || []).map(item => ({
+    id: item.id,
+    customerName: item.customerName,
+    customerEmail: item.customerEmail,
+    rating: item.rating,
+    feedback: item.feedbackText || undefined,
+    aiSummary: item.aiSummary || undefined,
+    date: item.submittedAt.toISOString(),
+  }));
 
   return (
     <div className="space-y-8">
@@ -91,33 +64,30 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
           title="Total Requests"
-          value={totalRequests}
+          value={stats?.totalRequests || 0}
           icon={Send}
-          trend={{ value: "12%", isPositive: true }}
         />
         <StatCard
           title="5-Star Reviews"
-          value={fiveStarCount}
+          value={stats?.fiveStarCount || 0}
           icon={Star}
-          trend={{ value: "8%", isPositive: true }}
         />
         <StatCard
           title="Feedback Received"
-          value={feedbackCount}
+          value={stats?.feedbackCount || 0}
           icon={MessageSquare}
         />
         <StatCard
           title="Average Rating"
-          value={averageRating.toFixed(1)}
+          value={stats?.averageRating.toFixed(1) || "0.0"}
           icon={TrendingUp}
-          trend={{ value: "0.3", isPositive: true }}
         />
       </div>
 
-      <RatingChart data={mockChartData} />
+      <RatingChart data={trendData || []} />
 
       <FeedbackTable
-        data={mockFeedbackData}
+        data={feedbackData}
         onViewDetails={handleViewDetails}
         onExport={handleExport}
       />

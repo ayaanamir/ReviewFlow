@@ -1,27 +1,65 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { Settings } from "@shared/schema";
 
 export default function Settings() {
   const { toast } = useToast();
   const [delayDays, setDelayDays] = useState("1");
-  const [googleUrl, setGoogleUrl] = useState("https://g.page/r/your-business");
-  const [yelpUrl, setYelpUrl] = useState("https://www.yelp.com/biz/your-business");
-  const [emailTemplate, setEmailTemplate] = useState(
-    "Hi {name},\n\nThank you for your recent appointment! We'd love to hear about your experience.\n\nPlease take a moment to rate your visit."
-  );
+  const [googleUrl, setGoogleUrl] = useState("");
+  const [yelpUrl, setYelpUrl] = useState("");
+  const [emailTemplate, setEmailTemplate] = useState("");
+
+  // Fetch settings
+  const { data: settings } = useQuery<Settings>({
+    queryKey: ["/api/settings"],
+  });
+
+  // Initialize form with fetched settings
+  useEffect(() => {
+    if (settings) {
+      setDelayDays(settings.delayDays.toString());
+      setGoogleUrl(settings.googleReviewUrl);
+      setYelpUrl(settings.yelpReviewUrl);
+      setEmailTemplate(settings.emailTemplate);
+    }
+  }, [settings]);
+
+  // Update settings mutation
+  const updateMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("POST", "/api/settings", data);
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
+      toast({
+        title: "Settings saved",
+        description: "Your preferences have been updated successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save settings. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Settings saved:", { delayDays, googleUrl, yelpUrl, emailTemplate });
-    // TODO: Remove mock functionality - implement real API call
-    toast({
-      title: "Settings saved",
-      description: "Your preferences have been updated successfully.",
+    updateMutation.mutate({
+      delayDays: parseInt(delayDays),
+      emailTemplate,
+      googleReviewUrl: googleUrl,
+      yelpReviewUrl: yelpUrl,
     });
   };
 
@@ -110,11 +148,26 @@ export default function Settings() {
         </Card>
 
         <div className="flex justify-end gap-4">
-          <Button type="button" variant="outline">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              if (settings) {
+                setDelayDays(settings.delayDays.toString());
+                setGoogleUrl(settings.googleReviewUrl);
+                setYelpUrl(settings.yelpReviewUrl);
+                setEmailTemplate(settings.emailTemplate);
+              }
+            }}
+          >
             Cancel
           </Button>
-          <Button type="submit" data-testid="button-save-settings">
-            Save Changes
+          <Button
+            type="submit"
+            data-testid="button-save-settings"
+            disabled={updateMutation.isPending}
+          >
+            {updateMutation.isPending ? "Saving..." : "Save Changes"}
           </Button>
         </div>
       </form>
