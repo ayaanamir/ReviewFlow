@@ -11,6 +11,8 @@ import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
 import Appointments from "@/pages/Appointments";
+import WaitingForFeedback from "@/pages/WaitingForFeedback";
+import FeedbackAnalysis from "@/pages/FeedbackAnalysis";
 import PublicFeedback from "@/pages/PublicFeedback";
 import Settings from "@/pages/Settings";
 
@@ -57,6 +59,16 @@ function Router() {
           <Route path="/appointments">
             <AuthenticatedLayout>
               <Appointments />
+            </AuthenticatedLayout>
+          </Route>
+          <Route path="/waiting">
+            <AuthenticatedLayout>
+              <WaitingForFeedback />
+            </AuthenticatedLayout>
+          </Route>
+          <Route path="/feedback">
+            <AuthenticatedLayout>
+              <FeedbackAnalysis />
             </AuthenticatedLayout>
           </Route>
           <Route path="/settings">

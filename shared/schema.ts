@@ -32,6 +32,7 @@ export const appointments = pgTable("appointments", {
   appointmentDate: timestamp("appointment_date").notNull(),
   service: text("service"),
   scheduledEmailDate: timestamp("scheduled_email_date"),
+  status: text("status").notNull().default('pending'),
   emailSent: boolean("email_sent").notNull().default(false),
   emailSentAt: timestamp("email_sent_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -75,6 +76,7 @@ export const upsertUserSchema = createInsertSchema(users);
 
 export const insertAppointmentSchema = createInsertSchema(appointments).omit({
   id: true,
+  status: true,
   emailSent: true,
   emailSentAt: true,
   createdAt: true,

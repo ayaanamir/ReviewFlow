@@ -9,7 +9,7 @@ import {
   SidebarMenuItem,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { LayoutDashboard, Calendar, Settings, User } from "lucide-react";
+import { LayoutDashboard, Calendar, Clock, MessageSquare, Settings, User } from "lucide-react";
 import { useLocation } from "wouter";
 import { ThemeToggle } from "./ThemeToggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -24,6 +24,16 @@ const menuItems = [
     title: "Appointments",
     url: "/appointments",
     icon: Calendar,
+  },
+  {
+    title: "Waiting for Feedback",
+    url: "/waiting",
+    icon: Clock,
+  },
+  {
+    title: "Feedback",
+    url: "/feedback",
+    icon: MessageSquare,
   },
   {
     title: "Settings",

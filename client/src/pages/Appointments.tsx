@@ -12,7 +12,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertAppointmentSchema } from "@shared/schema";
 import type { Appointment } from "@shared/schema";
-import { Plus, Calendar, Mail, CheckCircle2, Clock } from "lucide-react";
+import { Plus, Calendar, Mail, CheckCircle2, Clock, Check } from "lucide-react";
 import { format } from "date-fns";
 import { z } from "zod";
 
@@ -37,7 +37,7 @@ export default function Appointments() {
   });
 
   const { data: appointments, isLoading } = useQuery<Appointment[]>({
-    queryKey: ["/api/appointments"],
+    queryKey: ["/api/appointments/upcoming"],
   });
 
   const createMutation = useMutation({
@@ -53,6 +53,7 @@ export default function Appointments() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments/upcoming"] });
       setIsDialogOpen(false);
       form.reset();
       toast({
@@ -64,6 +65,29 @@ export default function Appointments() {
       toast({
         title: "Error",
         description: error.message || "Failed to create appointment. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const markDoneMutation = useMutation({
+    mutationFn: async (appointmentId: string) => {
+      const response = await apiRequest("PATCH", `/api/appointments/${appointmentId}/done`, {});
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments/upcoming"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/waiting-for-feedback"] });
+      toast({
+        title: "Appointment marked as done",
+        description: "Review request will be sent according to your settings.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to mark appointment as done.",
         variant: "destructive",
       });
     },
@@ -223,9 +247,9 @@ export default function Appointments() {
 
       <Card>
         <CardHeader>
-          <CardTitle>All Appointments</CardTitle>
+          <CardTitle>Upcoming Appointments</CardTitle>
           <CardDescription>
-            Track all customer appointments and their review request status
+            Appointments scheduled for the future (not yet completed)
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -254,8 +278,8 @@ export default function Appointments() {
                     <TableHead>Customer</TableHead>
                     <TableHead>Service</TableHead>
                     <TableHead>Appointment Date</TableHead>
-                    <TableHead>Scheduled Email</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -281,28 +305,35 @@ export default function Appointments() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        {appointment.scheduledEmailDate ? (
-                          <div className="flex items-center gap-2">
-                            <Clock className="w-4 h-4 text-muted-foreground" />
-                            <span className="text-sm">
-                              {formatDate(new Date(appointment.scheduledEmailDate).toISOString())}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {appointment.emailSent ? (
+                        {appointment.status === 'done' && appointment.emailSent ? (
                           <div className="flex items-center gap-2 text-green-600">
                             <CheckCircle2 className="w-4 h-4" />
-                            <span className="text-sm font-medium">Sent</span>
+                            <span className="text-sm font-medium">Email Sent</span>
+                          </div>
+                        ) : appointment.status === 'done' ? (
+                          <div className="flex items-center gap-2 text-blue-600">
+                            <Clock className="w-4 h-4" />
+                            <span className="text-sm font-medium">Email Scheduled</span>
                           </div>
                         ) : (
                           <div className="flex items-center gap-2 text-muted-foreground">
-                            <Mail className="w-4 h-4" />
-                            <span className="text-sm">Pending</span>
+                            <Calendar className="w-4 h-4" />
+                            <span className="text-sm">Scheduled</span>
                           </div>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {appointment.status === 'pending' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => markDoneMutation.mutate(appointment.id)}
+                            disabled={markDoneMutation.isPending}
+                            data-testid={`button-mark-done-${appointment.id}`}
+                          >
+                            <Check className="w-4 h-4 mr-2" />
+                            Mark as Done
+                          </Button>
                         )}
                       </TableCell>
                     </TableRow>

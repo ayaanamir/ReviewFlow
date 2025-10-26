@@ -26,14 +26,19 @@ export interface IStorage {
   createAppointment(appointment: InsertAppointment): Promise<Appointment>;
   getAppointment(id: string): Promise<Appointment | undefined>;
   getAllAppointments(): Promise<Appointment[]>;
+  getUpcomingAppointments(): Promise<Appointment[]>;
   getPendingAppointments(): Promise<Appointment[]>;
+  markAppointmentDone(id: string, delayDays: number): Promise<Appointment>;
+  markAppointmentCompleted(id: string): Promise<void>;
   markEmailSent(id: string): Promise<void>;
+  getWaitingForFeedback(): Promise<Appointment[]>;
 
   // Feedback methods
   createFeedback(feedbackData: InsertFeedback): Promise<Feedback>;
   updateFeedbackWithAI(id: string, aiSummary: string): Promise<void>;
   getAllFeedback(): Promise<Feedback[]>;
   getFeedbackByAppointment(appointmentId: string): Promise<Feedback | undefined>;
+  getFeedbackNeedingGrouping(): Promise<Feedback[]>;
 
   // Email log methods
   createEmailLog(params: { appointmentId: string; status: string; errorMessage?: string }): Promise<EmailLog>;
@@ -91,6 +96,70 @@ export class DbStorage implements IStorage {
     return result;
   }
 
+  async getUpcomingAppointments(): Promise<Appointment[]> {
+    const now = new Date();
+    const result = await db
+      .select()
+      .from(appointments)
+      .where(
+        and(
+          gte(appointments.appointmentDate, now),
+          sql`${appointments.status} != 'completed'`
+        )
+      )
+      .orderBy(appointments.appointmentDate);
+    return result;
+  }
+
+  async markAppointmentDone(id: string, delayDays: number): Promise<Appointment> {
+    const appointment = await this.getAppointment(id);
+    if (!appointment) {
+      throw new Error(`Appointment ${id} not found`);
+    }
+
+    const now = new Date();
+    const appointmentDate = new Date(appointment.appointmentDate);
+    const baseDate = appointmentDate > now ? appointmentDate : now;
+    
+    const scheduledEmailDate = new Date(baseDate);
+    scheduledEmailDate.setDate(scheduledEmailDate.getDate() + delayDays);
+
+    const result = await db
+      .update(appointments)
+      .set({ 
+        status: 'done',
+        scheduledEmailDate 
+      })
+      .where(eq(appointments.id, id))
+      .returning();
+    
+    return result[0];
+  }
+
+  async markAppointmentCompleted(id: string): Promise<void> {
+    await db
+      .update(appointments)
+      .set({ status: 'completed' })
+      .where(eq(appointments.id, id));
+  }
+
+  async getWaitingForFeedback(): Promise<Appointment[]> {
+    const result = await db
+      .select()
+      .from(appointments)
+      .leftJoin(feedback, eq(appointments.id, feedback.appointmentId))
+      .where(
+        and(
+          eq(appointments.status, 'done'),
+          eq(appointments.emailSent, true),
+          sql`${feedback.id} IS NULL`
+        )
+      )
+      .orderBy(desc(appointments.emailSentAt));
+    
+    return result.map(row => row.appointments);
+  }
+
   async getPendingAppointments(): Promise<Appointment[]> {
     const now = new Date();
     const result = await db
@@ -136,6 +205,22 @@ export class DbStorage implements IStorage {
       .where(eq(feedback.appointmentId, appointmentId))
       .limit(1);
     return result[0];
+  }
+
+  async getFeedbackNeedingGrouping(): Promise<Feedback[]> {
+    // Get 1-4 star feedback that has text feedback
+    const result = await db
+      .select()
+      .from(feedback)
+      .where(
+        and(
+          sql`${feedback.rating} < 5`,
+          sql`${feedback.feedbackText} IS NOT NULL`,
+          sql`${feedback.feedbackText} != ''`
+        )
+      )
+      .orderBy(desc(feedback.submittedAt));
+    return result;
   }
 
   async createEmailLog(params: {

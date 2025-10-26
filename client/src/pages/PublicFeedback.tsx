@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -7,13 +7,18 @@ import { Star, CheckCircle2 } from "lucide-react";
 import { useRoute } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
 import type { Settings } from "@shared/schema";
 
 export default function PublicFeedback() {
   const [, params] = useRoute("/review/:id");
   const appointmentId = params?.id;
 
-  const [rating, setRating] = useState(0);
+  // Read rating from URL query parameter
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialRating = parseInt(urlParams.get('rating') || '0', 10);
+
+  const [rating, setRating] = useState(initialRating);
   const [feedback, setFeedback] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
@@ -36,6 +41,13 @@ export default function PublicFeedback() {
       return await response.json();
     },
     onSuccess: (data: any) => {
+      // Invalidate dashboard and waiting queries to update in real-time
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/trend"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/feedback"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/waiting-for-feedback"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/feedback/grouped"] });
+
       // If 5 stars, redirect to public review sites
       if (data.rating === 5 && settings) {
         // For now, redirect to Google (could be made configurable)
@@ -45,6 +57,13 @@ export default function PublicFeedback() {
       }
     },
   });
+
+  // Auto-submit if rating is 5 (from email star click)
+  useEffect(() => {
+    if (initialRating === 5 && !submitted && !submitMutation.isPending) {
+      submitMutation.mutate();
+    }
+  }, [initialRating]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

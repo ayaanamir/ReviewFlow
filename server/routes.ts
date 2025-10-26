@@ -61,6 +61,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get upcoming appointments endpoint
+  app.get('/api/appointments/upcoming', isAuthenticated, async (req, res) => {
+    try {
+      const appointmentsList = await storage.getUpcomingAppointments();
+      res.json(appointmentsList);
+    } catch (error) {
+      console.error("Error fetching upcoming appointments:", error);
+      res.status(500).json({ message: "Failed to fetch upcoming appointments" });
+    }
+  });
+
+  // Mark appointment as done endpoint
+  app.patch('/api/appointments/:id/done', isAuthenticated, async (req, res) => {
+    try {
+      const appointmentId = req.params.id;
+      const settings = await storage.getSettings();
+      const delayDays = settings?.delayDays || 0;
+      
+      const appointment = await storage.markAppointmentDone(appointmentId, delayDays);
+      
+      console.log(`Appointment ${appointmentId} marked as done. Email scheduled for ${appointment.scheduledEmailDate?.toISOString()}`);
+      res.json({ success: true, appointment });
+    } catch (error) {
+      console.error("Error marking appointment as done:", error);
+      if (error instanceof Error) {
+        res.status(400).json({ message: error.message });
+      } else {
+        res.status(500).json({ message: "Failed to mark appointment as done" });
+      }
+    }
+  });
+
+  // Get waiting for feedback endpoint
+  app.get('/api/waiting-for-feedback', isAuthenticated, async (req, res) => {
+    try {
+      const waitingList = await storage.getWaitingForFeedback();
+      res.json(waitingList);
+    } catch (error) {
+      console.error("Error fetching waiting for feedback:", error);
+      res.status(500).json({ message: "Failed to fetch waiting for feedback" });
+    }
+  });
+
   // Create appointment endpoint
   app.post('/api/appointments', isAuthenticated, async (req, res) => {
     try {
@@ -123,6 +166,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error exporting feedback:", error);
       res.status(500).json({ message: "Failed to export feedback" });
+    }
+  });
+
+  // Get feedback grouped by common concerns
+  app.get('/api/feedback/grouped', isAuthenticated, async (req, res) => {
+    try {
+      const feedbackList = await storage.getFeedbackNeedingGrouping();
+      
+      if (feedbackList.length === 0) {
+        return res.json({ groups: [] });
+      }
+
+      // Use AI to analyze and group feedback by common concerns
+      const feedbackTexts = feedbackList.map((f, i) => 
+        `${i + 1}. "${f.feedbackText}" (Rating: ${f.rating}/5)`
+      ).join('\n');
+
+      const completion = await openai.chat.completions.create({
+        model: 'gpt-4o-mini',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are analyzing customer feedback to identify common concerns and themes. Group similar feedback together and identify the main concern category for each group.',
+          },
+          {
+            role: 'user',
+            content: `Analyze this customer feedback and group it by common concerns. Return ONLY valid JSON with this exact structure:
+{
+  "groups": [
+    {
+      "concern": "Concern category name",
+      "description": "Brief description of the concern",
+      "feedbackIds": [1, 2, 3],
+      "severity": "high|medium|low"
+    }
+  ]
+}
+
+Feedback to analyze:
+${feedbackTexts}
+
+Return ONLY the JSON, no other text.`,
+          },
+        ],
+        temperature: 0.3,
+      });
+
+      const aiResponse = completion.choices[0]?.message?.content || '{"groups":[]}';
+      let groupingResult;
+      
+      try {
+        groupingResult = JSON.parse(aiResponse);
+      } catch (parseError) {
+        console.error('Failed to parse AI response:', aiResponse);
+        groupingResult = { groups: [] };
+      }
+
+      // Map feedback IDs back to actual feedback objects
+      const groupedFeedback = groupingResult.groups.map((group: any) => ({
+        ...group,
+        feedback: group.feedbackIds
+          .map((id: number) => feedbackList[id - 1])
+          .filter((f: any) => f !== undefined),
+      }));
+
+      res.json({ groups: groupedFeedback });
+    } catch (error) {
+      console.error("Error grouping feedback:", error);
+      res.status(500).json({ message: "Failed to group feedback" });
     }
   });
 
@@ -198,6 +310,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       const feedbackItem = await storage.createFeedback(validated);
+
+      // Mark appointment as completed
+      await storage.markAppointmentCompleted(appointmentId);
 
       // Generate AI summary for 1-4 star reviews
       if (validated.rating >= 1 && validated.rating <= 4 && validated.feedbackText) {
