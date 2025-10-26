@@ -1,0 +1,122 @@
+🧠 Project Name:
+
+Automated Review Collection App + Dashboard
+
+🎯 Purpose:
+
+Build a full-stack web application that automates customer review collection after appointments, summarizes feedback using AI, and displays insights in a dashboard. The application should be production-ready, modular, and scalable.
+
+🧩 Core Features
+1. Automated Review Request Workflow
+
+Monitor an external data source (e.g. Airtable or a CRM) for new records containing:
+
+Customer name
+
+Email
+
+Appointment date/time
+
+After the appointment concludes:
+
+Send an email to the customer prompting them to leave a review (1–5 stars)
+
+If 5 stars: redirect to public review sites (e.g. Google, Yelp)
+
+If 1–4 stars: redirect to a private feedback form
+
+2. Feedback Collection + AI Summary
+
+If the rating is 1–4 stars:
+
+Collect written feedback
+
+Store feedback along with contact info and submission time
+
+Use an AI model to generate a short, actionable improvement summary
+
+Store both the raw feedback and AI summary
+
+3. Dashboard
+
+Accessible only to the business owner (single-user login).
+
+Includes:
+
+Total review requests sent
+
+Number of 5-star reviews
+
+Number of 1–4 star reviews
+
+Average rating over time
+
+Table of all collected feedback and AI suggestions
+
+Export button (CSV)
+
+🖥️ Front-End
+
+Use shadcn/ui for all UI components
+
+Pages:
+
+Login screen
+
+Dashboard (stats + table)
+
+Feedback viewer
+
+Include light/dark mode toggle
+
+Must be responsive on desktop and mobile
+
+🗄️ Backend Responsibilities
+
+Receive and store incoming appointment data via webhook or polling
+
+Delay sending review requests until after the appointment
+
+Send emails using a transactional email provider
+
+Handle inbound feedback from forms
+
+Call AI API to summarize text (e.g. “What is the customer unhappy about? What should we improve?”)
+
+Store data for dashboard visualization and export
+
+🔌 Integrations (Required)
+
+Data Source: Must support Airtable or other CRM systems (via API or webhook)
+
+Email: Integrate with a provider like SendGrid, Mailgun, or Postmark
+
+AI Model: Use OpenAI, Claude, or similar for summarizing feedback
+
+Optional Add-On: Support SMS in the future (not required in v1)
+
+📦 Data Storage
+
+Securely store:
+
+Appointment metadata
+
+Feedback submissions
+
+AI-generated summaries
+
+Email send status
+
+Maintain a persistent history of all requests and reviews
+
+Store logs for at least 7 days
+
+⚙️ Admin Settings (Optional in V1, Required for V2)
+
+Set delay time before sending review request (e.g. 1 day after appointment)
+
+Customize review request message
+
+Input or change redirect URLs for public reviews
+
+Enable or disable AI summaries
