@@ -34,7 +34,7 @@ A full-stack automated review collection system for businesses. The app receives
 - **Design**: Linear/Notion-inspired clean professional dashboard aesthetic
 - **Font**: Inter font family for modern, readable interface
 - **AI Integration**: Using Replit AI Integrations (charges to Replit credits, no personal API key needed)
-- **Email Service**: Declined SendGrid connector - prefers manual API key setup when ready
+- **Email Service**: SendGrid configured via Replit connector (no manual API key needed)
 - **Database**: PostgreSQL with Drizzle ORM
 
 ## Project Architecture
