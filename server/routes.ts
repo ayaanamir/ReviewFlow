@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertAppointmentSchema, insertFeedbackSchema, insertSettingsSchema } from "@shared/schema";
 import OpenAI from "openai";
+import { sendReviewRequestEmail } from "./emailService";
 
 // Using Replit's AI Integrations service for OpenAI access (no personal API key needed)
 const openai = new OpenAI({
@@ -72,19 +73,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Mark appointment as done endpoint
+  // Mark appointment as done endpoint - sends email immediately
   app.patch('/api/appointments/:id/done', isAuthenticated, async (req, res) => {
     try {
       const appointmentId = req.params.id;
       const settings = await storage.getSettings();
-      const delayDays = settings?.delayDays || 0;
       
-      const appointment = await storage.markAppointmentDone(appointmentId, delayDays);
+      // Mark as done with scheduled date set to now (for immediate sending)
+      const appointment = await storage.markAppointmentDone(appointmentId, 0);
       
-      console.log(`Appointment ${appointmentId} marked as done. Email scheduled for ${appointment.scheduledEmailDate?.toISOString()}`);
+      // Send email immediately
+      if (settings) {
+        await sendReviewRequestEmail({
+          toEmail: appointment.customerEmail,
+          customerName: appointment.customerName,
+          service: appointment.service || 'service',
+          appointmentId: appointment.id,
+          settings,
+        });
+        
+        // Log successful send
+        await storage.createEmailLog({
+          appointmentId: appointment.id,
+          status: 'sent',
+        });
+        
+        console.log(`Appointment ${appointmentId} marked as done. Review email sent immediately to ${appointment.customerEmail}`);
+      }
+      
       res.json({ success: true, appointment });
     } catch (error) {
       console.error("Error marking appointment as done:", error);
+      
+      // Try to log the failed email attempt
+      try {
+        await storage.createEmailLog({
+          appointmentId: req.params.id,
+          status: 'failed',
+          errorMessage: error instanceof Error ? error.message : 'Unknown error',
+        });
+      } catch (logError) {
+        console.error("Failed to log email error:", logError);
+      }
+      
       if (error instanceof Error) {
         res.status(400).json({ message: error.message });
       } else {
