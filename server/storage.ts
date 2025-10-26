@@ -35,7 +35,10 @@ export interface IStorage {
   getFeedbackByAppointment(appointmentId: string): Promise<Feedback | undefined>;
 
   // Email log methods
-  createEmailLog(appointmentId: string, recipient: string, status: string, errorMessage?: string): Promise<EmailLog>;
+  createEmailLog(params: { appointmentId: string; status: string; errorMessage?: string }): Promise<EmailLog>;
+  
+  // Appointment scheduling methods
+  getAppointmentsDueForEmail(): Promise<Appointment[]>;
 
   // Settings methods
   getSettings(): Promise<Settings | undefined>;
@@ -129,17 +132,53 @@ export class DbStorage implements IStorage {
     return result[0];
   }
 
-  async createEmailLog(
-    appointmentId: string,
-    recipient: string,
-    status: string,
-    errorMessage?: string
-  ): Promise<EmailLog> {
+  async createEmailLog(params: {
+    appointmentId: string;
+    status: string;
+    errorMessage?: string;
+  }): Promise<EmailLog> {
+    // Get the appointment to fetch the recipient email
+    const appointment = await this.getAppointment(params.appointmentId);
+    if (!appointment) {
+      throw new Error(`Appointment ${params.appointmentId} not found`);
+    }
+    
     const result = await db
       .insert(emailLogs)
-      .values({ appointmentId, recipient, status, errorMessage })
+      .values({
+        appointmentId: params.appointmentId,
+        recipient: appointment.customerEmail,
+        status: params.status,
+        errorMessage: params.errorMessage,
+      })
       .returning();
     return result[0];
+  }
+
+  async getAppointmentsDueForEmail(): Promise<Appointment[]> {
+    const now = new Date();
+    
+    // Find appointments where:
+    // 1. scheduledEmailDate is in the past (due to send)
+    // 2. Either no email log exists OR only failed attempts exist (no successful send)
+    const result = await db
+      .select()
+      .from(appointments)
+      .leftJoin(
+        emailLogs, 
+        and(
+          eq(appointments.id, emailLogs.appointmentId),
+          eq(emailLogs.status, 'sent')
+        )
+      )
+      .where(
+        and(
+          sql`${appointments.scheduledEmailDate} <= ${now}`,
+          sql`${emailLogs.id} IS NULL` // No successful email sent yet
+        )
+      );
+    
+    return result.map(row => row.appointments);
   }
 
   async getSettings(): Promise<Settings | undefined> {

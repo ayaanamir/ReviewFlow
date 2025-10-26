@@ -4,7 +4,7 @@
 A full-stack automated review collection system for businesses. The app receives appointment data via webhook, sends review requests to customers, intelligently routes high ratings to public review platforms (Google, Yelp) and collects detailed feedback for low ratings with AI-powered summarization. Includes a comprehensive dashboard for tracking metrics and managing settings.
 
 ## Current State
-**Status**: MVP Complete
+**Status**: Fully Functional
 - Database schema implemented with PostgreSQL + Drizzle ORM
 - Authentication using Replit Auth
 - All API endpoints functional
@@ -12,15 +12,23 @@ A full-stack automated review collection system for businesses. The app receives
 - AI-powered feedback summarization integrated
 - Dashboard with real-time analytics
 - CSV export functionality
-
-**Note**: Email scheduling system requires SendGrid API key configuration by the user (deferred for now).
+- **Email automation system active** with SendGrid integration
+  - Background scheduler checks every 5 minutes for review requests to send
+  - Automatic retry on failed sends
+  - Personalized email templates with review links
 
 ## Recent Changes (October 26, 2025)
+- **Implemented full email automation system**
+  - Integrated SendGrid using Replit connector for transactional emails
+  - Created background scheduler that runs every 5 minutes
+  - Webhook automatically calculates and schedules review request emails
+  - Retry logic for failed email sends with error logging
 - Connected all frontend pages to backend APIs replacing mock data
 - Fixed apiRequest usage in PublicFeedback and Settings pages
 - Implemented AI feedback summarization using Replit AI Integrations (OpenAI)
 - Added CSV export endpoint for feedback data
 - Completed dashboard stats and rating trend visualizations
+- Extended database schema with service and scheduledEmailDate fields
 
 ## User Preferences
 - **Design**: Linear/Notion-inspired clean professional dashboard aesthetic
@@ -106,6 +114,16 @@ Located in `shared/schema.ts`:
 - `POST /api/webhook/appointment` - Receive appointment from Airtable/CRM
 - `GET /api/public/settings` - Get public review URLs
 - `POST /api/review/:appointmentId` - Submit customer review
+
+### Email Automation Flow
+1. Appointment received via webhook (POST /api/webhook/appointment)
+2. System calculates scheduledEmailDate = appointmentDate + delayDays (from settings)
+3. Appointment saved to database with scheduled send time
+4. Background scheduler runs every 5 minutes checking for due emails
+5. When scheduledEmailDate passes, email sent via SendGrid with personalized template
+6. Email log created with status 'sent' or 'failed'
+7. Failed sends automatically retried on next scheduler run
+8. Successfully sent appointments excluded from future runs
 
 ### Review Submission Flow
 1. Customer receives email with review link containing appointmentId

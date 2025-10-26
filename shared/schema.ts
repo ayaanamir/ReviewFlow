@@ -30,6 +30,8 @@ export const appointments = pgTable("appointments", {
   customerName: text("customer_name").notNull(),
   customerEmail: text("customer_email").notNull(),
   appointmentDate: timestamp("appointment_date").notNull(),
+  service: text("service"),
+  scheduledEmailDate: timestamp("scheduled_email_date"),
   emailSent: boolean("email_sent").notNull().default(false),
   emailSentAt: timestamp("email_sent_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),

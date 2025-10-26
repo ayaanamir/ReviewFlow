@@ -88,8 +88,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/webhook/appointment', async (req, res) => {
     try {
       const validated = insertAppointmentSchema.parse(req.body);
-      const appointment = await storage.createAppointment(validated);
       
+      // Get settings to know the delay
+      const settings = await storage.getSettings();
+      const delayDays = settings?.delayDays || 1;
+      
+      // Calculate when to send the review request email
+      const scheduledEmailDate = new Date(validated.appointmentDate);
+      scheduledEmailDate.setDate(scheduledEmailDate.getDate() + delayDays);
+      
+      // Create appointment with calculated scheduledEmailDate
+      const appointment = await storage.createAppointment({
+        ...validated,
+        scheduledEmailDate,
+      });
+      
+      console.log(`Appointment created. Review request scheduled for ${scheduledEmailDate.toISOString()}`);
       res.json({ success: true, appointmentId: appointment.id });
     } catch (error: any) {
       console.error("Error creating appointment:", error);

@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { emailScheduler } from "./emailScheduler";
 
 const app = express();
 
@@ -77,5 +78,16 @@ app.use((req, res, next) => {
     reusePort: true,
   }, () => {
     log(`serving on port ${port}`);
+    
+    // Start the email scheduler to process review requests
+    emailScheduler.start();
+    log('Email scheduler started');
+  });
+
+  // Graceful shutdown
+  process.on('SIGTERM', () => {
+    log('SIGTERM received, stopping email scheduler...');
+    emailScheduler.stop();
+    process.exit(0);
   });
 })();
