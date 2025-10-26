@@ -59,16 +59,33 @@ export default function PublicFeedback() {
   });
 
   // Auto-submit if rating is 5 (from email star click)
+  // Wait for settings to load first so we have redirect URLs
   useEffect(() => {
-    if (initialRating === 5 && !submitted && !submitMutation.isPending) {
+    if (initialRating === 5 && !submitted && !submitMutation.isPending && settings) {
       submitMutation.mutate();
     }
-  }, [initialRating]);
+  }, [initialRating, settings]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     submitMutation.mutate();
   };
+
+  // Show loading state while auto-submitting 5-star review
+  if (initialRating === 5 && !submitted && !settings) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <Card className="w-full max-w-2xl text-center shadow-lg">
+          <CardContent className="pt-12 pb-12">
+            <div className="flex flex-col items-center gap-4">
+              <div className="h-8 w-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+              <p className="text-muted-foreground">Processing your 5-star review...</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (submitted) {
     return (
